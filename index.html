@@ -701,14 +701,29 @@ button,input,select{min-height:2.25rem}
 .bar-input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
 #in-name{flex:1 1 9rem;max-width:17rem;font-size:1rem}
 #in-symbol{width:4.2rem;text-align:center;font-size:1rem;flex:none}
-.color-pick{display:inline-flex;align-items:center;gap:.4rem;border:1.5px solid var(--chip-line);
-  border-radius:.6rem;background:var(--field);padding:.18rem .3rem .18rem .55rem;flex:none}
-.color-dot{width:1.05rem;height:1.05rem;border-radius:50%;background:var(--accent);
+.color-pick{position:relative;display:inline-flex;flex:none}
+.color-btn{display:inline-flex;align-items:center;justify-content:center;
+  border:1.5px solid var(--chip-line);border-radius:.6rem;background:var(--field);
+  padding:.3rem .55rem;min-height:2.25rem}
+.color-btn:hover{background:var(--hover)}
+.color-btn:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.color-dot{width:1.15rem;height:1.15rem;border-radius:50%;background:var(--accent);
   border:2px solid rgba(0,0,0,.15);flex:none}
-.color-pick select{border:none;background:transparent;font-weight:700;font-size:.88rem;
-  min-height:1.9rem;padding:.1rem .1rem;cursor:pointer}
-.color-pick select:focus{outline:none}
-.color-pick:focus-within{outline:2px solid var(--accent);border-color:transparent}
+.color-menu{position:absolute;top:calc(100% + .4rem);left:0;z-index:1000;
+  display:grid;grid-template-columns:repeat(5,2.3rem);gap:.3rem;
+  background:var(--panel);border:1px solid var(--line);border-radius:.8rem;
+  padding:.55rem;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.color-menu[hidden]{display:none}
+.color-swatch{width:2.3rem;height:2.3rem;min-height:2.3rem;border:none;background:transparent;
+  border-radius:50%;display:grid;place-items:center;padding:0}
+.color-swatch .sw{width:1.45rem;height:1.45rem;border-radius:50%;
+  border:2px solid rgba(0,0,0,.15);display:block}
+.color-swatch:hover{background:var(--hover)}
+.color-swatch:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.color-swatch.sel{box-shadow:inset 0 0 0 2px var(--panel),inset 0 0 0 4px var(--ink)}
+.color-other{font-weight:800;font-size:.88rem;color:var(--ink)}
+.color-other .sw{display:grid;place-items:center;background:var(--field);
+  border:1.5px dashed var(--chip-line);width:1.7rem;height:1.7rem}
 .color-hidden{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
 .top-actions{margin-left:auto;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
 .btn{border:1px solid var(--chip-line);background:var(--chip);border-radius:.65rem;
@@ -724,8 +739,9 @@ button,input,select{min-height:2.25rem}
 .mapwrap{flex:1;position:relative;min-height:0}
 #map{position:absolute;inset:0;background:#eef0ea}
 .map-hint{position:absolute;left:.7rem;bottom:1.7rem;z-index:600;background:rgba(29,29,31,.88);color:#fff;
-  font-size:.85rem;font-weight:800;border-radius:999px;padding:.45rem .9rem;pointer-events:none;
-  box-shadow:0 3px 12px rgba(0,0,0,.25);max-width:calc(100% - 1.4rem)}
+  font-size:.85rem;font-weight:800;border:none;border-radius:999px;padding:.45rem .9rem;cursor:pointer;
+  text-align:left;box-shadow:0 3px 12px rgba(0,0,0,.25);max-width:calc(100% - 1.4rem)}
+.map-hint[hidden]{display:none}
 .leaflet-container{font-family:inherit}
 .leaflet-tile{filter:saturate(.32) brightness(1.05) contrast(.96)}
 /* スマホ: 背景地図をさらに淡くして、駅の丸と既存路線が浮くようにする */
@@ -781,7 +797,7 @@ button,input,select{min-height:2.25rem}
 .leaflet-tooltip.st-hover-tip:before{display:none}
 #map.pick{cursor:pointer}
 
-/* ---------- drawer (くわしく) ---------- */
+/* ---------- drawer (詳細) ---------- */
 .scrim{position:fixed;inset:0;background:rgba(20,20,25,.38);z-index:1100}
 .scrim[hidden]{display:none}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(370px,94vw);z-index:1200;
@@ -868,6 +884,8 @@ button,input,select{min-height:2.25rem}
 .route-item .rcount{font-size:.72rem;color:var(--sub);flex:none}
 .seg-list{font-size:.82rem;line-height:1.9;color:var(--sub)}
 .seg-list b{color:var(--ink)}
+.time-note{font-size:.74rem;color:var(--sub);line-height:1.65;margin:.45rem 0 0}
+.time-note[hidden]{display:none}
 .help{font-size:.86rem;line-height:1.85;color:var(--sub)}
 .help b{color:var(--ink)}
 .credits{font-size:.74rem;color:var(--sub);line-height:1.7;margin-top:1rem}
@@ -901,6 +919,23 @@ button,input,select{min-height:2.25rem}
 .modal-note{font-size:.85rem;line-height:1.65;color:var(--sub);margin:.55rem 0 0}
 .modal-actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:.95rem;flex-wrap:wrap}
 .modal-actions .btn[hidden]{display:none}
+/* ポスター画像プレビュー */
+.modal-card.poster-card{width:min(100%,46rem);display:flex;flex-direction:column;
+  max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  padding:.8rem .85rem}
+.modal-card.poster-card[hidden]{display:none}
+.poster-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.6rem}
+.poster-head h2{margin:0}
+.poster-scroll{flex:1;min-height:0;overflow:auto;display:flex;background:var(--hover);
+  border:1px solid var(--line);border-radius:.65rem;padding:.5rem}
+.poster-scroll img{margin:auto;max-width:100%;max-height:100%;width:auto;height:auto;display:block;
+  border-radius:.35rem;box-shadow:0 2px 14px rgba(0,0,0,.18);cursor:zoom-in;
+  -webkit-touch-callout:default}
+.poster-scroll.zoomed{align-items:flex-start}
+.poster-scroll.zoomed img{width:200%;max-width:none;max-height:none;margin:0;cursor:zoom-out}
+.poster-foot{display:flex;align-items:center;gap:.5rem;margin-top:.7rem;flex-wrap:wrap}
+.poster-foot .modal-note{flex:1 1 12rem;margin:0}
+.poster-foot a.btn{text-decoration:none;justify-content:center;min-height:2.25rem}
 #new-station-form label{display:block;font-size:.72rem;font-weight:700;color:var(--sub);margin-bottom:.3rem}
 .new-station-row{display:flex;align-items:center;gap:.4rem;font-weight:900}
 .new-station-row input{width:10em;max-width:calc(100vw - 8.5rem);border:1.5px solid var(--chip-line);
@@ -918,8 +953,7 @@ button,input,select{min-height:2.25rem}
   .app-title{font-size:.95rem}
   #in-name{flex:1 1 4.6rem;max-width:none;padding:.42rem .45rem}
   #in-symbol{width:3.1rem;padding:.42rem .25rem}
-  .color-pick{gap:.3rem;padding:.14rem .2rem .14rem .45rem}
-  .color-pick select{font-size:.82rem;width:3.4rem}
+  .color-btn{padding:.28rem .45rem}
   .loop-toggle{padding:.3rem .45rem;font-size:.82rem;gap:.25rem}
   .order-toggle button{padding:.24rem .55rem;font-size:.82rem}
   .top-actions{margin-left:0;width:100%}
@@ -937,10 +971,14 @@ button,input,select{min-height:2.25rem}
          placeholder="路線名" aria-label="路線名" />
   <input type="text" id="in-symbol" class="bar-input" maxlength="4" autocomplete="off"
          placeholder="記号" aria-label="記号" />
-  <label class="color-pick">
-    <span class="color-dot" id="color-dot" aria-hidden="true"></span>
-    <select id="in-color-select" aria-label="路線カラー"></select>
-  </label>
+  <div class="color-pick" id="color-pick">
+    <button type="button" class="color-btn" id="btn-color" aria-haspopup="true"
+            aria-expanded="false" aria-controls="color-menu"
+            aria-label="路線カラー" title="路線カラー">
+      <span class="color-dot" id="color-dot" aria-hidden="true"></span>
+    </button>
+    <div class="color-menu" id="color-menu" role="group" aria-label="路線カラー" hidden></div>
+  </div>
   <label class="loop-toggle"><input type="checkbox" id="in-loop" /> 環状</label>
   <div class="order-toggle" role="group" aria-label="駅のつなぎ方"
        title="自動：近い駅同士を結ぶ順に並べ直します／手動：タップした順につなぎます">
@@ -950,9 +988,9 @@ button,input,select{min-height:2.25rem}
   <div class="top-actions">
     <button class="btn" id="btn-undo" type="button" disabled aria-label="元に戻す" title="元に戻す">↩</button>
     <button class="btn" id="btn-clear" type="button" disabled>クリア</button>
-    <button class="btn" id="btn-share" type="button" aria-label="リンクをコピー" title="リンクをコピー">🔗 リンク</button>
-    <button class="btn" id="btn-details" type="button" aria-expanded="false" aria-controls="drawer">くわしく</button>
-    <button class="btn primary" id="btn-png" type="button" aria-label="画像で保存">🖼 画像保存</button>
+    <button class="btn" id="btn-share" type="button" aria-label="リンクをコピー" title="リンクをコピー">🔗</button>
+    <button class="btn" id="btn-details" type="button" aria-expanded="false" aria-controls="drawer">詳細</button>
+    <button class="btn primary" id="btn-png" type="button" aria-label="画像にする">🖼 画像にする</button>
   </div>
 </header>
 
@@ -960,14 +998,14 @@ button,input,select{min-height:2.25rem}
   <div class="mapwrap">
     <div id="map" aria-label="地図"></div>
     <button class="names-toggle" id="btn-names" type="button" aria-pressed="true" title="駅名ラベルの表示/非表示">駅名</button>
-    <div class="map-hint" id="map-hint">○ 駅の丸をタップして、つないでみよう</div>
+    <button type="button" class="map-hint" id="map-hint" title="クリックで閉じる">○ 駅の丸をタップして、つないでみよう</button>
   </div>
 </div>
 
 <div class="scrim" id="scrim" hidden></div>
-<aside class="drawer" id="drawer" aria-label="くわしく" hidden>
+<aside class="drawer" id="drawer" aria-label="詳細" hidden>
   <div class="drawer-head">
-    <h2>くわしく</h2>
+    <h2>詳細</h2>
     <button class="btn" id="drawer-close" type="button">閉じる ×</button>
   </div>
   <div class="inner">
@@ -1005,6 +1043,7 @@ button,input,select{min-height:2.25rem}
           <div class="stat"><b id="stat-time">—</b><span>所要時間の目安</span></div>
         </div>
         <div class="seg-list" id="seg-list" style="margin-top:.5rem">—</div>
+        <p class="time-note" id="time-note" hidden>所要時間は駅間距離と曲がり具合からの概算です（駅間ごとに 0.55＋1.05×直線距離km 分、駅で曲がる角度 1 rad あたり +1.2分。東京の実在12路線の端から端までの所要時間に合わせています）。</p>
       </div>
       <div>
         <h3>保存した路線（このブラウザ内に自動保存）</h3>
@@ -1024,10 +1063,10 @@ button,input,select{min-height:2.25rem}
       <div>
         <h3>使い方</h3>
         <p class="help">
-          <b>① 駅を選ぶ</b>：地図の駅の丸（実在駅）をタップすると線でつながります。もう一度タップすると外れます。「くわしく」の検索欄から駅名で探して追加もできます。「クリア」では、路線を消すか、作った新駅を全部消すかを選べます。駅のない所をタップすると「新駅を作る」から、タップした場所に自分の駅を作ってつなげられます。作った駅はこのブラウザに残り、検索や並び替え、画像保存でも実在駅と同じように使えます。消すときは、その駅を2秒長押し（パソコンでは2秒ホバー）してください。<br>
+          <b>① 駅を選ぶ</b>：地図の駅の丸（実在駅）をタップすると線でつながります。もう一度タップすると外れます。「詳細」の検索欄から駅名で探して追加もできます。「クリア」では、路線を消すか、作った新駅を全部消すかを選べます。駅のない所をタップすると「新駅を作る」から、タップした場所に自分の駅を作ってつなげられます。作った駅はこのブラウザに残り、検索や並び替え、画像でも実在駅と同じように使えます。消すときは、その駅を2秒長押し（パソコンでは2秒ホバー）してください。<br>
           <b>② つなぎ方</b>：「自動」（最初はこちら）では、選んだ駅を近い駅同士を結ぶ順に並べ直します。駅を足したり外したり、環状にしたりするたびに引き直されます。「手動」ではタップした順につながり、駅リストの「＋」で途中に挿入、ドラッグまたは↑↓で並び替えができます。「自動」から「手動」に切り替えると、そのときの順番がそのまま残ります。<br>
           <b>③ 名前と色</b>：路線名・記号・色は自由に決められます。駅名は「○○・△△」のような複合表記にも書き換えられます。駅の位置は固定されているので、編集できるのは「どの駅をつなぐか」と名前・色だけです（新駅は作るときに場所が決まります）。駅リストの「⇄」で駅名ラベルの左右を反転できます。<br>
-          <b>④ 画像で保存</b>：ポスター風のPNGを書き出します。リンクをコピーすれば、開いた人の画面に同じ路線が再現されます。
+          <b>④ 画像にする</b>：「画像にする」を押すとポスター風のPNGがその場に表示されます。「保存」ボタン、またはスマホでは画像の長押しで保存できます。リンクをコピーすれば、開いた人の画面に同じ路線が再現されます。
         </p>
       </div>
     <p class="save-status" id="save-status"></p>
@@ -1073,6 +1112,20 @@ button,input,select{min-height:2.25rem}
       <button type="button" class="btn" id="confirm-cancel">やめる</button>
       <button type="button" class="btn" id="confirm-alt" hidden></button>
       <button type="button" class="btn danger" id="confirm-ok"></button>
+    </div>
+  </div>
+  <div class="modal-card poster-card" id="poster-card" role="dialog" aria-modal="true"
+       aria-labelledby="poster-title" hidden>
+    <div class="poster-head">
+      <h2 id="poster-title">ポスター画像</h2>
+      <button type="button" class="btn" id="poster-close" aria-label="閉じる">閉じる ×</button>
+    </div>
+    <div class="poster-scroll" id="poster-scroll">
+      <img id="poster-img" alt="" />
+    </div>
+    <div class="poster-foot">
+      <p class="modal-note">画像をタップで拡大／縮小できます。スマホでは画像の長押しでも保存できます。</p>
+      <a class="btn primary" id="poster-download" href="#" download>保存</a>
     </div>
   </div>
 </div>
@@ -1293,17 +1346,24 @@ function showNoStationNotice(latlng){
     dashArray:"4 4",fillColor:"#fff3d6",fillOpacity:.65,interactive:false}).addTo(map);
 }
 var confirmCallback=null, confirmAltCallback=null, confirmOnCancel=null;
+var posterURL=null;
 function openModal(cardId){
   cancelHoldDelete(); showHover(null);
   document.getElementById("modal-scrim").hidden=false;
   document.getElementById("new-station-card").hidden = cardId!=="new-station-card";
   document.getElementById("confirm-card").hidden = cardId!=="confirm-card";
+  document.getElementById("poster-card").hidden = cardId!=="poster-card";
 }
 function closeModal(){
+  var posterWasOpen=!document.getElementById("poster-card").hidden;
   document.getElementById("modal-scrim").hidden=true;
   document.getElementById("new-station-card").hidden=true;
   document.getElementById("confirm-card").hidden=true;
+  document.getElementById("poster-card").hidden=true;
   confirmCallback=null; confirmAltCallback=null; confirmOnCancel=null;
+  if(posterURL){ URL.revokeObjectURL(posterURL); posterURL=null; }
+  document.getElementById("poster-img").removeAttribute("src");
+  if(posterWasOpen) document.getElementById("btn-png").focus();
 }
 function cancelModal(){
   var onCancel=confirmOnCancel;
@@ -1764,6 +1824,38 @@ function segments(r){
   for(var i=0;i<count;i++) out.push(haversine(r.stations[i],r.stations[(i+1)%n]));
   return out;
 }
+/* ---- 所要時間の目安 ----
+   駅間ごとに 0.55 + 1.05×直線距離km 分、駅で曲がる角度 1 rad あたり +1.2分。
+   東京の実在12路線（銀座・丸ノ内・日比谷・千代田・有楽町・半蔵門・南北・
+   副都心・山手・浅草・三田・大江戸）の端から端までの所要時間に合わせた式で、
+   平均のズレは約1分。曲がりのペナルティは、その駅を出る駅間に含める。 */
+function turnAngle(prev,cur,next){
+  var kx=Math.cos(cur.lat*Math.PI/180);
+  var ax=(cur.lon-prev.lon)*kx, ay=cur.lat-prev.lat;
+  var bx=(next.lon-cur.lon)*kx, by=next.lat-cur.lat;
+  var la=Math.sqrt(ax*ax+ay*ay), lb=Math.sqrt(bx*bx+by*by);
+  if(!la||!lb) return 0;
+  var cos=(ax*bx+ay*by)/(la*lb);
+  return Math.acos(Math.max(-1,Math.min(1,cos))); /* 0=直進、π=折り返し */
+}
+function travelTimes(r){
+  var n=r.stations.length,segs=segments(r);
+  if(n<2||!segs.length) return null;
+  var per=segs.map(function(d){ return 0.55+1.05*d; });
+  var loop=!!r.loop&&n>2;
+  for(var i=0;i<n;i++){
+    if(!loop&&(i===0||i===n-1)) continue; /* 端の駅では曲がらない */
+    per[i]+=1.2*turnAngle(r.stations[(i-1+n)%n],r.stations[i],r.stations[(i+1)%n]);
+  }
+  var total=per.reduce(function(a,b){return a+b;},0);
+  return {per:per,total:total,mins:Math.max(1,Math.round(total))};
+}
+/* 合計の表記: 60分以上は「1時間」「1時間5分」のように時間で表す */
+function formatMins(mins){
+  if(mins<60) return mins+"分";
+  var h=Math.floor(mins/60),m=mins%60;
+  return h+"時間"+(m? m+"分":"");
+}
 /* ---- 「自動」の並び順: 近い駅同士を結ぶ順（追加・削除・環状切替のたびに引き直す） ----
    最寄り駅をたどる並びをいくつかの始点から作り、区間を入れ替えて
    短くなる限り直し続ける。同じ駅の集まりなら、タップした順によらず
@@ -1864,23 +1956,26 @@ function renderStats(){
   var r=cur(),segs=segments(r),total=segs.reduce(function(a,b){return a+b;},0);
   document.getElementById("stat-stations").textContent=r.stations.length;
   document.getElementById("stat-length").textContent=total? total.toFixed(1)+" km":"0 km";
-  var mins = total? Math.round(total/35*60 + Math.max(0,r.stations.length-1)*0.5) : 0;
-  document.getElementById("stat-time").textContent=mins? "約"+mins+"分":"—";
+  var tt=travelTimes(r);
+  document.getElementById("stat-time").textContent=tt? "約"+formatMins(tt.mins):"—";
+  document.getElementById("time-note").hidden=!tt;
   var el=document.getElementById("seg-list");
   if(!segs.length){ el.textContent="駅を2つ以上つなぐと表示されます"; return; }
   el.innerHTML=segs.map(function(d,i){
     var a=r.stations[i],b=r.stations[(i+1)%r.stations.length];
-    return esc(a.name)+" → "+esc(b.name)+"　<b>"+d.toFixed(2)+" km</b>";
-  }).join("<br>")+"<br>合計 <b>"+total.toFixed(2)+" km</b>（駅間は直線距離）";
+    return esc(a.name)+" → "+esc(b.name)+"　<b>"+d.toFixed(2)+" km</b>（約"+tt.per[i].toFixed(1)+"分）";
+  }).join("<br>")+"<br>合計 <b>"+total.toFixed(2)+" km・約"+formatMins(tt.mins)+"</b>（駅間は直線距離）";
 }
 
 /* ---- 上部バー描画 ---- */
 function renderHeader(){
   var r=cur();
-  document.getElementById("map-hint").textContent =
+  var hint=document.getElementById("map-hint");
+  hint.textContent =
     r.stations.length===0 ? "○ 駅の丸をタップして、つないでみよう" :
     r.stations.length===1 ? "○ もう1駅タップするとつながります" :
     "○ タップで追加、もう一度タップで外せます";
+  hint.hidden=hint.dataset.dismissed==="1";
   document.getElementById("btn-clear").disabled = !r.stations.length && !customStations.length;
   document.documentElement.style.setProperty("--accent",r.color);
   var ni=document.getElementById("in-name"),si=document.getElementById("in-symbol"),
@@ -1893,11 +1988,26 @@ function renderHeader(){
   document.getElementById("btn-order-manual").setAttribute("aria-pressed",isAuto(r)?"false":"true");
   var dot=document.getElementById("color-dot");
   if(dot) dot.style.background=r.color;
-  var sel=document.getElementById("in-color-select");
-  if(sel && document.activeElement!==sel){
-    var match=PALETTE.filter(function(c){
-      return c.toLowerCase()===String(r.color).toLowerCase(); })[0];
-    sel.value=match||"custom";
+  var match=PALETTE.filter(function(c){
+    return c.toLowerCase()===String(r.color).toLowerCase(); })[0];
+  var swatches=document.querySelectorAll(".color-swatch[data-color]");
+  Array.prototype.forEach.call(swatches,function(b){
+    var on=!!match && b.dataset.color.toLowerCase()===match.toLowerCase();
+    b.classList.toggle("sel",on);
+    b.setAttribute("aria-pressed",on?"true":"false");
+  });
+  var other=document.getElementById("btn-color-other");
+  if(other){
+    other.classList.toggle("sel",!match);
+    other.setAttribute("aria-pressed",!match?"true":"false");
+  }
+  var colorBtn=document.getElementById("btn-color");
+  if(colorBtn){
+    var curName=match? (document.querySelector(
+      '.color-swatch[data-color="'+match+'"]')||{}).dataset : null;
+    var label="路線カラー"+(curName&&curName.name? "（"+curName.name+"）":"（自由な色）");
+    colorBtn.setAttribute("aria-label",label);
+    colorBtn.title=label;
   }
   var cp=document.getElementById("in-color");
   if(cp && /^#[0-9a-f]{6}$/i.test(r.color)) cp.value=r.color;
@@ -2106,20 +2216,57 @@ function setOrderMode(mode){
 }
 document.getElementById("btn-order-auto").addEventListener("click",function(){ setOrderMode("auto"); });
 document.getElementById("btn-order-manual").addEventListener("click",function(){ setOrderMode("manual"); });
-/* 路線カラーはプルダウン（色名＋色見本ドット）。自由な色も選べる */
+/* 路線カラー: 色だけの丸スウォッチで選ぶ（色名は aria-label / title のみ）。
+   「他」では自由な色も選べる */
 (function buildColors(){
   var NAMES={"#0068b7":"青","#d6336c":"ピンク","#009944":"緑","#f08300":"橙",
     "#007080":"青緑","#7d3c98":"紫","#e60012":"赤","#8a5a2b":"茶",
     "#00a0a8":"水色","#e85298":"桃色"};
-  var sel=document.getElementById("in-color-select");
+  var pick=document.getElementById("color-pick");
+  var btn=document.getElementById("btn-color");
+  var menu=document.getElementById("color-menu");
+  function setOpen(open){
+    menu.hidden=!open;
+    btn.setAttribute("aria-expanded",open?"true":"false");
+    if(open){
+      /* スマホでも画面からはみ出さないよう、開くたびに横位置を寄せる */
+      var rect=pick.getBoundingClientRect();
+      var maxLeft=Math.max(8,window.innerWidth-menu.offsetWidth-8);
+      var left=Math.min(Math.max(8,rect.left),maxLeft);
+      menu.style.left=(left-rect.left)+"px";
+    }
+  }
+  function isOpen(){ return !menu.hidden; }
   PALETTE.forEach(function(c){
-    var o=document.createElement("option");
-    o.value=c; o.textContent=NAMES[c]||c;
-    sel.appendChild(o);
+    var b=document.createElement("button");
+    b.type="button"; b.className="color-swatch";
+    b.dataset.color=c;
+    if(NAMES[c]) b.dataset.name=NAMES[c];
+    b.setAttribute("aria-label",NAMES[c]||c);
+    b.title=NAMES[c]||c;
+    b.setAttribute("aria-pressed","false");
+    var sw=document.createElement("span");
+    sw.className="sw"; sw.style.background=c; sw.setAttribute("aria-hidden","true");
+    b.appendChild(sw);
+    b.addEventListener("click",function(){
+      setOpen(false);
+      if(cur().color.toLowerCase()===c.toLowerCase()){ renderHeader(); return; }
+      pushUndo();
+      cur().color=c;
+      refresh(false);
+    });
+    menu.appendChild(b);
   });
-  var custom=document.createElement("option");
-  custom.value="custom"; custom.textContent="自由な色…";
-  sel.appendChild(custom);
+  var other=document.createElement("button");
+  other.type="button"; other.className="color-swatch color-other";
+  other.id="btn-color-other";
+  other.setAttribute("aria-label","自由な色");
+  other.title="自由な色";
+  other.setAttribute("aria-pressed","false");
+  var osw=document.createElement("span");
+  osw.className="sw"; osw.textContent="他"; osw.setAttribute("aria-hidden","true");
+  other.appendChild(osw);
+  menu.appendChild(other);
   var cp=null;
   function colorInput(){
     if(cp) return cp;
@@ -2133,21 +2280,32 @@ document.getElementById("btn-order-manual").addEventListener("click",function(){
     });
     return cp;
   }
-  sel.addEventListener("change",function(){
-    if(sel.value==="custom"){
-      pushUndo();
-      var input=colorInput();
-      if(/^#[0-9a-f]{6}$/i.test(cur().color)) input.value=cur().color;
-      input.click();
-      return;
-    }
+  other.addEventListener("click",function(){
+    setOpen(false);
     pushUndo();
-    cur().color=sel.value;
-    refresh(false);
+    var input=colorInput();
+    if(/^#[0-9a-f]{6}$/i.test(cur().color)) input.value=cur().color;
+    input.click();
+  });
+  btn.addEventListener("click",function(){ setOpen(!isOpen()); });
+  document.addEventListener("click",function(e){
+    if(isOpen() && !pick.contains(e.target)) setOpen(false);
+  });
+  pick.addEventListener("keydown",function(e){
+    if(e.key==="Escape" && isOpen()){
+      e.stopPropagation();
+      setOpen(false);
+      btn.focus();
+    }
   });
 })();
+/* 左下の案内は、クリック／タップしたら消える */
+document.getElementById("map-hint").addEventListener("click",function(){
+  this.dataset.dismissed="1";
+  this.hidden=true;
+});
 
-/* ---- くわしくドロワー ---- */
+/* ---- 詳細ドロワー ---- */
 function openDrawer(){
   document.getElementById("drawer").hidden=false;
   document.getElementById("scrim").hidden=false;
@@ -2305,13 +2463,27 @@ document.getElementById("btn-png").addEventListener("click",function(){
   var r=cur();
   if(r.stations.length<2){ toast("駅を2つ以上つなぐと画像にできます"); return; }
   var btn=this; btn.disabled=true; btn.textContent="作成中…";
-  exportPNG(r).then(function(){
-    btn.disabled=false; btn.textContent="🖼 画像で保存";
-    toast("ポスター画像を保存しました");
+  exportPNG(r).then(function(poster){
+    btn.disabled=false; btn.textContent="🖼 画像にする";
+    if(posterURL) URL.revokeObjectURL(posterURL);
+    posterURL=URL.createObjectURL(poster.blob);
+    var img=document.getElementById("poster-img");
+    img.src=posterURL;
+    img.alt=(r.name||"新しい路線")+" 路線図ポスター";
+    var dl=document.getElementById("poster-download");
+    dl.href=posterURL; dl.download=poster.filename;
+    var scroller=document.getElementById("poster-scroll");
+    scroller.classList.remove("zoomed"); scroller.scrollTop=0; scroller.scrollLeft=0;
+    openModal("poster-card");
+    document.getElementById("poster-close").focus();
   }).catch(function(){
-    btn.disabled=false; btn.textContent="🖼 画像で保存";
+    btn.disabled=false; btn.textContent="🖼 画像にする";
     toast("画像の作成に失敗しました。通信環境をご確認ください");
   });
+});
+document.getElementById("poster-close").addEventListener("click",cancelModal);
+document.getElementById("poster-img").addEventListener("click",function(){
+  document.getElementById("poster-scroll").classList.toggle("zoomed");
 });
 function exportPNG(r){
   var W=1800, HEADER=330, FOOTER=64;
@@ -2442,7 +2614,7 @@ function exportPNG(r){
 
     /* ヘッダー */
     ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,W,HEADER);
-    var title=(r.name||"わたしの路線")+" 路線図";
+    var title=(r.name||"わたしの路線");
     var symText=r.symbol||"線";
     var ts=fitFont(ctx,title,"900",W-360,66);
     ctx.fillStyle="#1d1d1f"; ctx.textAlign="left"; ctx.textBaseline="alphabetic";
@@ -2452,9 +2624,11 @@ function exportPNG(r){
     ctx.fillText(((r.en||"")+" ROUTE MAP").trim(),46,44+ts+48);
     ctx.fillStyle=r.color; ctx.fillRect(44,44+ts+72,W-88,6);
     var segs2=segments(r),total=segs2.reduce(function(x,y){return x+y;},0);
+    var tt=travelTimes(r);
     var first=r.stations[0].name,last=r.stations[r.stations.length-1].name;
-    var sub=(r.loop? first+"〜"+last+"〜"+first+"　環状運転" : first+"〜"+last)
-      +"　"+r.stations.length+"駅　約"+total.toFixed(1)+"km";
+    var sub=(r.loop? "環状運転" : first+"〜"+last)
+      +"　"+r.stations.length+"駅　約"+total.toFixed(1)+"km"
+      +(tt? "　想定約"+formatMins(tt.mins) : "");
     var ss=fitFont(ctx,sub,"700",W-360,40);
     ctx.fillStyle="#1d1d1f";
     ctx.fillText(sub,46,44+ts+72+ss+34);
@@ -2505,12 +2679,7 @@ function exportPNG(r){
     return new Promise(function(resolve,reject){
       canvas.toBlob(function(blob){
         if(!blob){ reject(new Error("blob")); return; }
-        var a=document.createElement("a");
-        a.href=URL.createObjectURL(blob);
-        a.download=(r.name||"新しい路線")+".png";
-        a.click();
-        setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
-        resolve();
+        resolve({blob:blob, filename:(r.name||"新しい路線")+".png"});
       },"image/png");
     });
   });
