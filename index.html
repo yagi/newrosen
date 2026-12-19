@@ -899,7 +899,8 @@ button,input,select{min-height:2.25rem}
 .modal-card[hidden]{display:none}
 .modal-card h2{font-size:1.05rem;margin:0 0 .65rem}
 .modal-note{font-size:.85rem;line-height:1.65;color:var(--sub);margin:.55rem 0 0}
-.modal-actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:.95rem}
+.modal-actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:.95rem;flex-wrap:wrap}
+.modal-actions .btn[hidden]{display:none}
 #new-station-form label{display:block;font-size:.72rem;font-weight:700;color:var(--sub);margin-bottom:.3rem}
 .new-station-row{display:flex;align-items:center;gap:.4rem;font-weight:900}
 .new-station-row input{width:10em;max-width:calc(100vw - 8.5rem);border:1.5px solid var(--chip-line);
@@ -909,7 +910,7 @@ button,input,select{min-height:2.25rem}
 .leaflet-tooltip.st-hover-tip .hold-bar{display:block;height:3px;margin-top:5px;
   border-radius:99px;background:rgba(192,57,43,.22);overflow:hidden}
 .leaflet-tooltip.st-hover-tip .hold-bar i{display:block;height:100%;width:0;
-  background:var(--danger);animation:hold-fill 3s linear forwards}
+  background:var(--danger);animation:hold-fill 2s linear forwards}
 @keyframes hold-fill{from{width:0}to{width:100%}}
 
 @media (max-width:820px){
@@ -1023,7 +1024,7 @@ button,input,select{min-height:2.25rem}
       <div>
         <h3>使い方</h3>
         <p class="help">
-          <b>① 駅を選ぶ</b>：地図の駅の丸（実在駅）をタップすると線でつながります。もう一度タップすると外れます。「くわしく」の検索欄から駅名で探して追加もできます。「クリア」で駅だけ全部外せます。駅のない所をタップすると「新駅を作る」から、タップした場所に自分の駅を作ってつなげられます。作った駅はこのブラウザに残り、検索や並び替え、画像保存でも実在駅と同じように使えます。消すときは、その駅を3秒長押し（パソコンでは3秒ホバー）してください。<br>
+          <b>① 駅を選ぶ</b>：地図の駅の丸（実在駅）をタップすると線でつながります。もう一度タップすると外れます。「くわしく」の検索欄から駅名で探して追加もできます。「クリア」では、路線を消すか、作った新駅を全部消すかを選べます。駅のない所をタップすると「新駅を作る」から、タップした場所に自分の駅を作ってつなげられます。作った駅はこのブラウザに残り、検索や並び替え、画像保存でも実在駅と同じように使えます。消すときは、その駅を2秒長押し（パソコンでは2秒ホバー）してください。<br>
           <b>② つなぎ方</b>：「自動」（最初はこちら）では、選んだ駅を近い駅同士を結ぶ順に並べ直します。駅を足したり外したり、環状にしたりするたびに引き直されます。「手動」ではタップした順につながり、駅リストの「＋」で途中に挿入、ドラッグまたは↑↓で並び替えができます。「自動」から「手動」に切り替えると、そのときの順番がそのまま残ります。<br>
           <b>③ 名前と色</b>：路線名・記号・色は自由に決められます。駅名は「○○・△△」のような複合表記にも書き換えられます。駅の位置は固定されているので、編集できるのは「どの駅をつなぐか」と名前・色だけです（新駅は作るときに場所が決まります）。駅リストの「⇄」で駅名ラベルの左右を反転できます。<br>
           <b>④ 画像で保存</b>：ポスター風のPNGを書き出します。リンクをコピーすれば、開いた人の画面に同じ路線が再現されます。
@@ -1070,6 +1071,7 @@ button,input,select{min-height:2.25rem}
     <p class="modal-note" id="confirm-note"></p>
     <div class="modal-actions">
       <button type="button" class="btn" id="confirm-cancel">やめる</button>
+      <button type="button" class="btn" id="confirm-alt" hidden></button>
       <button type="button" class="btn danger" id="confirm-ok"></button>
     </div>
   </div>
@@ -1246,6 +1248,25 @@ function deleteCustomStation(id){
   refresh(false); renderSearch();
   toast("「"+stationDisplayName(entry.name)+"」を消しました");
 }
+/* 作った新駅を全部消す（路線そのものは残し、入っていた新駅だけ外して引き直す） */
+function deleteAllCustomStations(){
+  if(!customStations.length) return;
+  var count=customStations.length;
+  customStations=[];
+  for(var i=STATIONS.length-1;i>=0;i--){
+    if(STATIONS[i][5]) STATIONS.splice(i,1);
+  }
+  routes.forEach(function(r){
+    var before=r.stations.length;
+    r.stations=r.stations.filter(function(s){ return !s.custom; });
+    if(r.stations.length!==before) reorderAuto(r);
+  });
+  insertAfter=null;
+  undoStack=[]; document.getElementById("btn-undo").disabled=true;
+  saveCustomStations();
+  refresh(false); renderSearch();
+  toast("作った新駅を全部消しました（"+count+"駅）");
+}
 
 /* ---- 「近くに駅がありません」＋新駅フォーム／確認ダイアログ ---- */
 var pendingNewStation=null, pendingRing=null, noticeTimer=null;
@@ -1271,7 +1292,7 @@ function showNoStationNotice(latlng){
   pendingRing=L.circleMarker([latlng.lat,latlng.lng],{radius:11,color:"#b26a00",weight:3,
     dashArray:"4 4",fillColor:"#fff3d6",fillOpacity:.65,interactive:false}).addTo(map);
 }
-var confirmCallback=null, confirmOnCancel=null;
+var confirmCallback=null, confirmAltCallback=null, confirmOnCancel=null;
 function openModal(cardId){
   cancelHoldDelete(); showHover(null);
   document.getElementById("modal-scrim").hidden=false;
@@ -1282,7 +1303,7 @@ function closeModal(){
   document.getElementById("modal-scrim").hidden=true;
   document.getElementById("new-station-card").hidden=true;
   document.getElementById("confirm-card").hidden=true;
-  confirmCallback=null; confirmOnCancel=null;
+  confirmCallback=null; confirmAltCallback=null; confirmOnCancel=null;
 }
 function cancelModal(){
   var onCancel=confirmOnCancel;
@@ -1291,14 +1312,35 @@ function cancelModal(){
 }
 function openConfirm(title,note,okLabel,callback,onCancel){
   hideNoStationNotice();
-  confirmCallback=callback; confirmOnCancel=onCancel||null;
+  confirmCallback=callback; confirmAltCallback=null; confirmOnCancel=onCancel||null;
   document.getElementById("confirm-title").textContent=title;
   document.getElementById("confirm-note").textContent=note||"";
-  document.getElementById("confirm-ok").textContent=okLabel;
+  document.getElementById("confirm-alt").hidden=true;
+  var ok=document.getElementById("confirm-ok");
+  ok.hidden=false; ok.textContent=okLabel;
+  openModal("confirm-card");
+  document.getElementById("confirm-cancel").focus();
+}
+/* 2択ダイアログ（選ぶこと自体が確認。片方が null ならそのボタンは出さない） */
+function openChoice(title,note,altLabel,altCallback,okLabel,okCallback){
+  hideNoStationNotice();
+  confirmAltCallback=altCallback||null; confirmCallback=okCallback||null;
+  confirmOnCancel=null;
+  document.getElementById("confirm-title").textContent=title;
+  document.getElementById("confirm-note").textContent=note||"";
+  var alt=document.getElementById("confirm-alt");
+  alt.hidden=!altLabel; alt.textContent=altLabel||"";
+  var ok=document.getElementById("confirm-ok");
+  ok.hidden=!okLabel; ok.textContent=okLabel||"";
   openModal("confirm-card");
   document.getElementById("confirm-cancel").focus();
 }
 document.getElementById("confirm-cancel").addEventListener("click",cancelModal);
+document.getElementById("confirm-alt").addEventListener("click",function(){
+  var callback=confirmAltCallback;
+  closeModal();
+  if(callback) callback();
+});
 document.getElementById("confirm-ok").addEventListener("click",function(){
   var callback=confirmCallback;
   closeModal();
@@ -1503,7 +1545,7 @@ function nearestStation(containerPoint,maxPx){
   }
   return best;
 }
-/* 新駅の削除: 3秒ホバー／3秒長押しで確認を出す（実在駅は消せない）。
+/* 新駅の削除: 2秒ホバー／2秒長押しで確認を出す（実在駅は消せない）。
    離れる・動く・指を離す・ドラッグやズームが始まるとタイマーは消えるので、
    普通のタップや地図の移動では発動しない。 */
 var holdTimer=null, holdStationId=null, holdCooldownId=null;
@@ -1534,7 +1576,7 @@ function startHoldDelete(s){
       "消す",
       function(){ deleteCustomStation(id); },
       function(){ holdCooldownId=id; });
-  },3000);
+  },2000);
 }
 function showHover(s){
   var prev=hoverStation;
@@ -1594,7 +1636,7 @@ document.addEventListener("visibilitychange",function(){
   });
   function endPress(){
     touchPointerDown=false; longPressPoint=null;
-    if(holdTimer) showHover(null); /* 3秒たつ前に離したら普通のタップ */
+    if(holdTimer) showHover(null); /* 2秒たつ前に離したら普通のタップ */
     if(suppressNextMapClick){
       setTimeout(function(){ suppressNextMapClick=false; },600);
     }
@@ -1839,7 +1881,7 @@ function renderHeader(){
     r.stations.length===0 ? "○ 駅の丸をタップして、つないでみよう" :
     r.stations.length===1 ? "○ もう1駅タップするとつながります" :
     "○ タップで追加、もう一度タップで外せます";
-  document.getElementById("btn-clear").disabled = !r.stations.length;
+  document.getElementById("btn-clear").disabled = !r.stations.length && !customStations.length;
   document.documentElement.style.setProperty("--accent",r.color);
   var ni=document.getElementById("in-name"),si=document.getElementById("in-symbol"),
       ei=document.getElementById("in-en"),li=document.getElementById("in-loop");
@@ -2142,16 +2184,30 @@ document.getElementById("btn-undo").addEventListener("click",function(){
   refresh(false); renderSearch();
 });
 document.getElementById("btn-clear").addEventListener("click",function(){
-  if(!cur().stations.length) return;
-  openConfirm("駅を全部外しますか？",
-    "路線名や色は残ります。外した駅は「↩ 元に戻す」で戻せます。",
-    "クリアする",
-    function(){
-      pushUndo();
-      cur().stations=[]; cur().loop=false; insertAfter=null;
-      refresh(false); renderSearch();
-      toast("駅を全部外しました（↩ 元に戻す で復活）");
-    });
+  var hasRoute=cur().stations.length>0, hasCustom=customStations.length>0;
+  if(!hasRoute && !hasCustom) return;
+  function clearRoute(){
+    pushUndo();
+    cur().stations=[]; cur().loop=false; insertAfter=null;
+    refresh(false); renderSearch();
+    toast("路線を消しました（↩ 元に戻す で復活）");
+  }
+  if(hasRoute && hasCustom){
+    openChoice("どちらを消しますか？",
+      "路線：駅を全部外します（新駅は残ります）。新駅：作った"+customStations.length+"駅を全部消します。",
+      "路線を消す",clearRoute,
+      "新駅を消す",deleteAllCustomStations);
+  }else if(hasRoute){
+    openChoice("路線を消しますか？",
+      "駅を全部外します。路線名や色は残り、「↩ 元に戻す」で戻せます。",
+      "路線を消す",clearRoute,
+      null,null);
+  }else{
+    openChoice("新駅を消しますか？",
+      "作った"+customStations.length+"駅が全部消えます。",
+      null,null,
+      "新駅を消す",deleteAllCustomStations);
+  }
 });
 document.getElementById("btn-fit").addEventListener("click",function(){ fitRoute(); closeDrawer(); });
 
@@ -2492,6 +2548,15 @@ function exportPNG(r){
 })();
 })();
 
+</script>
+<script>
+// アクセス数の計測（GoatCounter）。GitHub Pages で開いたときだけ読み込む。送るのはページのURLと参照元だけで、路線データ（URLハッシュ）は送らない
+if (/\.github\.io$/.test(location.hostname)) {
+  var gc = document.createElement('script');
+  gc.async = true; gc.src = 'https://gc.zgo.at/count.js';
+  gc.dataset.goatcounter = 'https://yagi.goatcounter.com/count';
+  document.head.appendChild(gc);
+}
 </script>
 </body>
 </html>
